@@ -243,7 +243,93 @@ $(function () {
         return c;
     }
     function brand(extra) {
-        return '<span class="brand-logo"><i class="bi bi-lightning-charge-fill"></i></span><span>Service<span class="brand-accent">Desk</span></span>';
+        return '<span class="brand-logo"><i class="bi bi-lightning-charge-fill"></i></span><span class="brand-text">Service<br>Desk.</span>';
+    }
+
+    /* ===================== Тау пейзажы (SVG, фотосыз) ===================== */
+
+    var PALETTES = [
+        ['#0f1e1a', '#2e4a3f', '#c9a45a', '#f3d48a', ['#4d6b5c', '#35513f', '#243b2e', '#172a20', '#0c1712']],
+        ['#0b1716', '#1f3d3b', '#7fa79c', '#cfe6dc', ['#4e7470', '#375a55', '#26443f', '#18302c', '#0c1a18']],
+        ['#120f0c', '#3a2a1c', '#b9773c', '#f0b56a', ['#5a4a3a', '#3e3427', '#2a251c', '#1a1712', '#0e0d0a']],
+        ['#060b09', '#10211a', '#2f4d3c', '#9fc7a3', ['#2c4637', '#22392c', '#192c22', '#112018', '#08120d']],
+        ['#1a201e', '#4a5753', '#a7b1aa', '#eef2ea', ['#6c7a73', '#56645d', '#3e4a44', '#28322d', '#141a17']]
+    ];
+    var sceneSeq = 0;
+
+    function rng(seed) {
+        return function () {
+            seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+            var t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+            t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+            return ((t ^ t >>> 14) >>> 0) / 4294967296;
+        };
+    }
+    function hashStr(s) { var h = 7; s = String(s); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
+
+    // o: { palette, seed, peak (орталық шың), terraces, frame (жартас жиектер), birds, sun }
+    function scene(o) {
+        o = o || {};
+        var p = PALETTES[(o.palette || 0) % PALETTES.length], r = rng(o.seed || 1), id = 'sc' + (++sceneSeq);
+        var W = 1600, H = 900, layers = '';
+        var cfg = [[470, 170, 9], [560, 150, 12], [640, 120, 15], [730, 95, 18], [820, 70, 22]];
+        cfg.forEach(function (c, li) {
+            var pts = [], lit = [], n = c[2] * 4, prev = 0;
+            for (var i = 0; i <= n; i++) {
+                var x = -60 + i * (W + 120) / n;
+                // үлкен толқын + ұсақ жартас кедір-бұдыры
+                var big = Math.sin(i / n * Math.PI * (c[2] / 3) + li * 1.7 + (o.seed || 1)) * 0.5 + 0.5;
+                prev = prev * 0.55 + r() * 0.45;
+                var y = c[0] - c[1] * (0.2 + 0.55 * big + 0.45 * prev) + (r() - 0.5) * 18;
+                if (o.peak && li === 1) {
+                    var d = (x - 800) / (x < 800 ? 120 : 175);
+                    y -= 360 * Math.exp(-d * d) * (0.94 + r() * 0.06);
+                }
+                if (o.peak && li === 2) y -= 140 * Math.exp(-Math.pow((x - 560) / 200, 2));
+                pts.push([x, y]);
+            }
+            var str = pts.map(function (q) { return q[0].toFixed(0) + ',' + q[1].toFixed(0); }).join(' ');
+            var poly = '<polygon points="-60,' + H + ' ' + str + ' ' + (W + 60) + ',' + H + '" fill="' + p[4][li] + '"/>';
+            // күн жақтағы беткейлерге жарық жиек
+            if (li < 4) {
+                var edge = pts.map(function (q, k) {
+                    var nx = pts[Math.min(k + 1, pts.length - 1)];
+                    return (k ? 'L' : 'M') + q[0].toFixed(0) + ' ' + q[1].toFixed(0) + (nx[1] > q[1] ? '' : '');
+                }).join(' ');
+                poly += '<path d="' + edge + '" stroke="' + p[3] + '" stroke-opacity="' + (0.16 - li * 0.03).toFixed(2) + '" stroke-width="3" fill="none"/>';
+            }
+            var extra = '';
+            if (o.terraces && li === 3) {
+                for (var k = 0; k < 7; k++) {
+                    var yy = 740 + k * 22;
+                    extra += '<path d="M' + (120 + k * 30) + ' ' + yy + ' Q 800 ' + (yy - 46) + ' ' + (1480 - k * 30) + ' ' + yy + '" stroke="#5f8a5a" stroke-opacity=".35" stroke-width="5" fill="none"/>';
+                }
+            }
+            var mist = li < 4 ? '<ellipse class="sc-mist" cx="' + (300 + r() * 1000).toFixed(0) + '" cy="' + (c[0] - 10) + '" rx="' + (700 + r() * 300).toFixed(0) + '" ry="60" fill="#e8efe9" filter="url(#' + id + 'b)" opacity="' + (0.22 - li * 0.04).toFixed(2) + '"/>' : '';
+            layers += '<g class="ly" data-d="' + (0.06 + li * 0.07).toFixed(2) + '">' + poly + extra + mist + '</g>';
+        });
+        var sunX = o.peak ? 800 : 300 + r() * 1000, sunY = o.peak ? 330 : 260 + r() * 120;
+        var sun = '<circle cx="' + sunX.toFixed(0) + '" cy="' + sunY.toFixed(0) + '" r="420" fill="url(#' + id + 'g)"/>' +
+            (o.sun === false ? '' : '<circle cx="' + sunX.toFixed(0) + '" cy="' + sunY.toFixed(0) + '" r="52" fill="' + p[3] + '" opacity=".55"/>');
+        var birds = o.birds === false ? '' : '<g class="sc-birds" stroke="#0b1410" stroke-width="5" fill="none" stroke-linecap="round" opacity=".75">' +
+            '<path d="M1040 240 q18 -16 36 0 q18 -16 36 0"/><path d="M1130 200 q12 -11 24 0 q12 -11 24 0"/><path d="M990 300 q10 -9 20 0 q10 -9 20 0"/></g>';
+        var frame = o.frame ? '<g class="ly" data-d="0.5">' +
+            '<path d="M0 0 L330 0 C300 120 360 210 260 300 C200 360 250 470 170 560 C120 640 180 760 90 900 L0 900Z" fill="#07100c"/>' +
+            '<path d="M1600 0 L1290 0 C1320 140 1250 230 1350 330 C1420 410 1340 520 1430 610 C1490 700 1430 800 1510 900 L1600 900Z" fill="#07100c"/>' +
+            '<path d="M0 820 C300 770 520 800 800 845 C1080 800 1320 770 1600 820 L1600 900 L0 900Z" fill="#0b1410"/></g>' : '';
+        return '<svg class="scene" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><defs>' +
+            '<linearGradient id="' + id + 's" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + p[0] + '"/><stop offset=".55" stop-color="' + p[1] + '"/><stop offset="1" stop-color="' + p[2] + '"/></linearGradient>' +
+            '<radialGradient id="' + id + 'g"><stop offset="0" stop-color="' + p[3] + '" stop-opacity=".55"/><stop offset="1" stop-color="' + p[3] + '" stop-opacity="0"/></radialGradient>' +
+            '<linearGradient id="' + id + 'm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#e8efe9" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>' +
+            '<filter id="' + id + 'b" x="-20%" y="-200%" width="140%" height="500%"><feGaussianBlur stdDeviation="30"/></filter>' +
+            '</defs><rect width="' + W + '" height="' + H + '" fill="url(#' + id + 's)"/>' + sun + birds + layers + frame + '</svg>';
+    }
+
+    function diamond(size, o, cls, style) {
+        var inner = o && o.icon
+            ? '<div class="diamond-in diamond-icon"><i class="bi ' + o.icon + '"></i></div>'
+            : '<div class="diamond-in">' + scene(o) + '</div>';
+        return '<div class="diamond ' + (cls || '') + '" style="width:' + size + 'px;' + (style || '') + '">' + inner + '</div>';
     }
 
     /* ===================== Хабарламалар (toast) ===================== */
@@ -261,32 +347,58 @@ $(function () {
     function hideToast($t) { $t.addClass('hiding'); setTimeout(function () { $t.remove(); }, 250); }
     $('#toast-stack').on('click', '.tc', function () { hideToast($(this).closest('.sd-toast')); });
 
-    /* ===================== Кіру беті ===================== */
+    /* ===================== Кіру беті (лендинг) ===================== */
 
     function loginView() {
-        var demo = [
-            ['user@example.com', 'Өтініш беруші', 'bi-person'],
-            ['dispatcher@example.com', 'Диспетчер', 'bi-headset'],
-            ['worker@example.com', 'Орындаушы', 'bi-tools']
+        var roles = [
+            ['01', 'user@example.com', 'Өтініш беруші', 'Өтінім жасайды, мәртебесін және хаттарын бақылайды'],
+            ['02', 'dispatcher@example.com', 'Диспетчер', 'Барлық өтінімді көреді, орындаушыға тағайындайды'],
+            ['03', 'worker@example.com', 'Орындаушы', 'Тапсырманы жұмысқа алады, аяқтайды немесе қабылдамайды']
         ];
-        return '<main><div class="auth">' +
-            '<section class="auth-hero"><div class="hero-grid"></div><div class="blob blob-1"></div><div class="blob blob-2"></div><div class="blob blob-3"></div>' +
-            '<div class="hero-content"><div class="brand brand-hero">' + brand() + '</div>' +
-            '<h1 class="hero-title">Қызмет көрсетуге өтінімдер <span class="text-gradient">толық бақылауда</span></h1>' +
-            '<p class="hero-sub">IT-қолдау мен жөндеу өтінімдерін бір жерде қабылдаңыз, бөліңіз және бақылаңыз — «Жаңа» мәртебесінен «Орындалды» мәртебесіне дейін.</p>' +
-            '<ul class="hero-features">' +
-            '<li><span><i class="bi bi-diagram-3"></i></span>Әр өтінімнің жолы анық көрінеді</li>' +
-            '<li><span><i class="bi bi-envelope-paper"></i></span>Әр өзгеріс туралы email-хабарлама</li>' +
-            '<li><span><i class="bi bi-shield-check"></i></span>Рөлдер және қорғалған қол жеткізу</li></ul>' +
-            '<div class="hero-preview">' +
-            '<div class="hp-row"><span class="hp-id">#6</span><span class="hp-title">305-кабинетте интернет жоқ</span>' + statusPill('in_progress') + '</div>' +
-            '<div class="hp-row"><span class="hp-id">#5</span><span class="hp-title">Асүйде кран ағып тұр</span>' + statusPill('assigned') + '</div>' +
-            '<div class="hp-row"><span class="hp-id">#4</span><span class="hp-title">Ортақ папкаға кіру мүмкін емес</span>' + statusPill('done') + '</div>' +
-            '</div></div></section>' +
-            '<section class="auth-form"><div class="auth-card">' +
-            '<div class="brand brand-mobile d-lg-none">' + brand() + '</div>' +
-            '<h2 class="auth-title">Қош келдіңіз 👋</h2>' +
-            '<p class="text-muted mb-4">Өтінімдермен жұмыс істеу үшін жүйеге кіріңіз</p>' +
+        var reasons = [
+            ['bi-inbox', 'Бір орталық', 'Барлық өтінім бір жерде: IT, сантехника, электрика, жиһаз — ештеңе жоғалмайды.'],
+            ['bi-diagram-3', 'Анық жол', 'Әр өтінім «Жаңа» мәртебесінен «Орындалды» мәртебесіне дейінгі қадамдармен көрінеді.'],
+            ['bi-envelope-paper', 'Email-хабарлама', 'Орындаушы тағайындалғанда және мәртебе өзгергенде хат автоматты түрде жіберіледі.'],
+            ['bi-clock-history', 'Толық тарих', 'Кім, қашан, қандай мәртебеге ауыстырды және қандай түсініктеме қалдырды — бәрі сақталады.'],
+            ['bi-shield-lock', 'Қауіпсіз қол жеткізу', 'Әр рөл тек өзіне рұқсат етілгенді көреді, бөтен бет ашылса — 403.']
+        ];
+        return '<main class="lp">' +
+            '<header class="lp-nav"><a class="brand" href="#login">' + brand() + '</a>' +
+            '<nav class="lp-links d-none d-md-flex">' +
+            '<button type="button" data-scroll="lp-reasons">Мүмкіндіктер</button>' +
+            '<button type="button" data-scroll="lp-login">Рөлдер</button>' +
+            '<a href="#about">Жоба туралы</a>' +
+            '<button type="button" data-scroll="lp-login">Кіру</button></nav>' +
+            '<div class="lp-social"><a href="https://github.com/ulanazamat2008-ai/mini-service-desk" target="_blank" rel="noopener" aria-label="GitHub"><i class="bi bi-github"></i></a>' +
+            '<button type="button" data-scroll="lp-login" aria-label="Кіру"><i class="bi bi-person-circle"></i></button></div></header>' +
+
+            '<section class="lp-hero">' + scene({ palette: 0, seed: 11, peak: true, frame: true }) +
+            '<div class="lp-hero-content"><div class="lp-eyebrow">Өтінімдерді бір жерден басқарыңыз</div>' +
+            '<h1 class="lp-title">Mini Service<br>Desk</h1>' +
+            '<p class="lp-sub">Қызмет көрсетуге өтінімдер жүйесі — IT-қолдау мен жөндеу жұмыстары толық бақылауда</p></div>' +
+            '<button type="button" class="lp-scroll" data-scroll="lp-reasons">Толығырақ</button></section>' +
+
+            '<section class="lp-section" id="lp-reasons"><div class="lp-eyebrow">Мүмкіндіктер</div>' +
+            '<h2 class="lp-h2">Бес себеп: неге Service Desk қолдану керек</h2>' +
+            '<div class="reasons"><div class="dcluster dcluster-left d-none d-xl-block">' +
+            diamond(300, { palette: 4, seed: 3, terraces: true }, '', 'left:0;top:0') +
+            diamond(190, { palette: 1, seed: 8 }, '', 'left:150px;top:190px') +
+            diamond(140, { palette: 3, seed: 21, peak: true }, '', 'left:260px;top:40px') +
+            diamond(96, { icon: 'bi-tools' }, '', 'left:70px;top:330px') +
+            '</div><div class="reason-list">' + reasons.map(function (x) {
+                return '<div class="reason"><div class="reason-title"><i class="bi ' + x[0] + '"></i>' + x[1] + '</div><div class="reason-text">' + x[2] + '</div></div>';
+            }).join('') + '</div><div class="dcluster dcluster-right d-none d-xl-block">' +
+            diamond(290, { palette: 0, seed: 5, terraces: true }, '', 'right:0;top:30px') +
+            diamond(180, { palette: 2, seed: 14 }, '', 'right:150px;top:230px') +
+            diamond(120, { icon: 'bi-headset' }, '', 'right:250px;top:60px') +
+            '</div></div>' +
+            '<button type="button" class="btn btn-outline-gold mt-5" data-scroll="lp-login">Жүйеге кіру</button></section>' +
+
+            '<section class="lp-section lp-login-section" id="lp-login"><div class="lp-eyebrow">Рөлдер</div>' +
+            '<h2 class="lp-h2">Рөліңізді таңдап, жүйеге кіріңіз</h2>' +
+            '<div class="login-grid"><div class="login-panel">' + scene({ palette: 1, seed: 42, peak: true }) +
+            '<div class="auth-card"><h3 class="auth-title">Қош келдіңіз</h3>' +
+            '<p class="auth-sub">Email мен құпиясөзді енгізіңіз немесе төмендегі рөлдердің бірін таңдаңыз</p>' +
             '<form id="login-form" novalidate>' +
             '<div class="field mb-3"><label for="email" class="form-label">Email</label>' +
             '<div class="input-icon"><i class="bi bi-envelope"></i><input type="email" class="form-control" id="email" placeholder="name@company.kz" autocomplete="username"></div>' +
@@ -296,15 +408,18 @@ $(function () {
             '<button type="button" class="pass-toggle js-pass-toggle" aria-label="Құпиясөзді көрсету"><i class="bi bi-eye"></i></button></div>' +
             '<div class="invalid-feedback" id="password-error">Құпиясөзді енгізіңіз</div></div>' +
             '<button class="btn btn-gradient btn-lg w-100" type="submit">Кіру <i class="bi bi-arrow-right"></i></button></form>' +
-            '<div class="divider"><span>Бір басумен демо-кіру</span></div>' +
-            '<div class="demo-grid">' + demo.map(function (d) {
-                return '<button type="button" class="demo-btn" data-demo-email="' + d[0] + '"><i class="bi ' + d[2] + '"></i><span>' + d[1] + '</span></button>';
-            }).join('') + '</div>' +
             '<p class="demo-note">Барлығының құпиясөзі: <code>123456</code> · басқа аккаунттар: ' +
-            '<a href="#" data-demo-email="user2@example.com">user2</a>, <a href="#" data-demo-email="worker2@example.com">worker2</a></p>' +
-            '<p class="login-footer-note"><a href="#about" class="login-about-link"><i class="bi bi-journal-check"></i> Жоба туралы және ТЗ орындалуы</a><br>' +
-            'Деректер сіздің браузеріңізде сақталады.</p>' +
-            '</div></section></div></main>';
+            '<a href="#" data-demo-email="user2@example.com">user2</a>, <a href="#" data-demo-email="worker2@example.com">worker2</a></p></div></div>' +
+            '<div class="role-list">' + roles.map(function (x) {
+                return '<button type="button" class="role-row demo-btn" data-demo-email="' + x[1] + '"><span class="role-no">' + x[0] + '</span>' +
+                    '<span class="role-body"><span class="role-title">' + x[2] + '</span><span class="role-text">' + x[3] + '</span>' +
+                    '<span class="role-go"><i class="bi bi-arrow-right"></i> Бір басумен кіру</span></span></button>';
+            }).join('') +
+            '<a href="#about" class="btn btn-outline-gold role-about"><i class="bi bi-journal-check"></i> Жоба туралы және ТЗ</a></div></div></section>' +
+
+            '<footer class="lp-footer"><div class="lp-footer-icons"><a href="https://github.com/ulanazamat2008-ai/mini-service-desk" target="_blank" rel="noopener" aria-label="GitHub"><i class="bi bi-github"></i></a>' +
+            '<a href="#about" aria-label="Жоба туралы"><i class="bi bi-journal-text"></i></a><button type="button" data-scroll="lp-login" aria-label="Кіру"><i class="bi bi-box-arrow-in-right"></i></button></div>' +
+            '<div>Mini Service Desk · ' + new Date().getFullYear() + ' · Деректер сіздің браузеріңізде сақталады</div></footer></main>';
     }
 
     /* ===================== Қосымша қабығы ===================== */
@@ -389,8 +504,12 @@ $(function () {
             '</tbody></table></div></div>';
     }
 
+    var EYEBROWS = { 'Менің өтінімдерім': 'Өтініш беруші', 'Барлық өтінімдер': 'Диспетчер', 'Менің тапсырмаларым': 'Орындаушы', 'Жаңа өтінім': 'Өтінім жасау', 'Пошта': 'Хабарламалар', 'Жоба туралы': 'Техникалық тапсырма' };
     function pageHead(title, sub, right) {
-        return '<div class="page-head"><div><h1 class="page-title">' + esc(title) + '</h1><p class="page-sub">' + esc(sub) + '</p></div>' + (right || '') + '</div>';
+        var h = hashStr(title);
+        return '<div class="page-head page-banner">' + scene({ palette: h % 5, seed: h, terraces: h % 2 === 0 }) +
+            '<div class="pb-content"><div class="page-eyebrow">' + esc(EYEBROWS[title] || 'Service Desk') + '</div><h1 class="page-title">' + esc(title) + '</h1><p class="page-sub">' + esc(sub) + '</p></div>' +
+            (right ? '<div class="pb-right">' + right + '</div>' : '') + '</div>';
     }
     function sortNewest(list) { return list.slice().sort(function (a, b) { return b.id - a.id; }); }
 
@@ -523,7 +642,7 @@ $(function () {
         return {
             title: '№' + t.id + ' өтінім',
             html: '<a href="#' + HOME[user.role] + '" class="back-link"><i class="bi bi-arrow-left"></i> Тізімге оралу</a>' +
-                '<div class="ticket-hero sd-card"><div class="ticket-hero-top"><div class="min-w-0">' +
+                '<div class="ticket-hero sd-card">' + scene({ palette: t.id % 5, seed: t.id * 97, peak: t.id % 2 === 1, birds: false }) + '<div class="ticket-hero-top"><div class="min-w-0">' +
                 '<div class="ticket-hero-id">Өтінім #' + t.id + ' · <i class="bi ' + catIcon(t.category) + '"></i> ' + esc(t.category) + '</div>' +
                 '<h1 class="ticket-hero-title">' + esc(t.title) + '</h1></div>' +
                 '<span id="ticket-status" class="status-lg">' + statusPill(t.status) + '</span></div>' +
@@ -631,7 +750,7 @@ $(function () {
     function errorPage(code, title, text) {
         return {
             title: title,
-            html: '<div class="error-page"><div class="error-icon"><i class="bi ' + (code === 403 ? 'bi-shield-lock' : 'bi-search') + '"></i></div>' +
+            html: '<div class="error-page">' + diamond(120, { icon: code === 403 ? 'bi-shield-lock' : 'bi-search' }, 'mx-auto mb-4') + '' +
                 '<div class="error-code">' + code + '</div><h2 class="error-title">' + esc(title) + '</h2>' +
                 '<p class="text-muted mb-4">' + esc(text) + '</p><a class="btn btn-gradient" href="#home"><i class="bi bi-house"></i> Басты бетке</a></div>'
         };
@@ -741,8 +860,26 @@ $(function () {
         $('#email').val($(this).data('demo-email')).removeClass('is-invalid');
         $('#password').val(PASSWORD).removeClass('is-invalid').focus();
         $('#email-error, #password-error').removeClass('d-block');
-        $('.demo-btn').removeClass('border-primary');
-        $(this).filter('.demo-btn').addClass('border-primary');
+        $('.demo-btn').removeClass('active');
+        if ($(this).is('.demo-btn')) { $(this).addClass('active'); $('#login-form').trigger('submit'); }
+    });
+
+    // Лендингтегі батырмалар: бетті жаңартпай қажетті бөлімге айналдыру
+    $(document).on('click', '[data-scroll]', function () {
+        var el = document.getElementById($(this).data('scroll'));
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    // Пейзаж қабаттарының параллакс эффекті
+    var parallaxTick = false;
+    $(window).on('scroll', function () {
+        if (parallaxTick) return;
+        parallaxTick = true;
+        requestAnimationFrame(function () {
+            parallaxTick = false;
+            var y = window.scrollY;
+            $('.lp-hero .ly').each(function () { this.style.transform = 'translateY(' + (y * parseFloat(this.getAttribute('data-d'))).toFixed(1) + 'px)'; });
+        });
     });
 
     $(document).on('click', '.js-pass-toggle', function () {
