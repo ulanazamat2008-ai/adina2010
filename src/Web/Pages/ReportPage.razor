@@ -1,0 +1,54 @@
+@inherits SdPage
+
+<PageHead Title="@Title" Eyebrow="Диспетчер" Subtitle="Орындаушылардың жүктемесі және өтінімдердің орындалу пайызы" />
+
+<div class="stats-grid mb-4">
+    @foreach (var (icon, value, label) in Totals)
+    {
+        <div class="stat-card sd-card status-new">
+            <span class="stat-icon"><i class="bi @icon"></i></span>
+            <span class="stat-text"><span class="stat-value">@value</span><span class="stat-label">@label</span></span>
+        </div>
+    }
+</div>
+
+<div class="sd-card">
+    <div class="table-responsive">
+        <table class="table sd-table report-table align-middle mb-0" id="report-table">
+            <thead><tr><th>Орындаушы</th><th>Тағайындалды</th><th>Орындалуда</th><th>Орындалды</th><th>Қабылданбады</th><th>Орындалу пайызы</th><th>Орташа уақыты</th></tr></thead>
+            <tbody>
+                @foreach (var row in TicketAlgorithms.Report(Repository.Tickets, Repository.Workers))
+                {
+                    <tr>
+                        <td><span class="person"><Avatar User="row.Worker" />@row.Worker.Name</span></td>
+                        <td>@row.Assigned</td><td>@row.InProgress</td><td>@row.Done</td><td>@row.Rejected</td>
+                        <td>@Percent(row.Percent)</td><td>@Look.Duration(row.AverageTime)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@code {
+    protected override string Title => "Есеп";
+
+    IEnumerable<(string, string, string)> Totals
+    {
+        get
+        {
+            var counts = TicketAlgorithms.CountByStatus(Repository.Tickets);
+            int done = counts[TicketStatus.Done], rejected = counts[TicketStatus.Rejected];
+            return
+            [
+                ("bi-collection", Repository.Tickets.Count.ToString(), "Барлық өтінім"),
+                ("bi-hourglass-split", (Repository.Tickets.Count - done - rejected).ToString(), "Жабылмаған"),
+                ("bi-check2-circle", done.ToString(), "Орындалды"),
+                ("bi-percent", Percent(TicketAlgorithms.Percent(done, rejected)), "Орындалу пайызы")
+            ];
+        }
+    }
+
+    // Жабылған өтінім болмаса, пайыздың орнына сызықша қойылады
+    static string Percent(int? value) => value is null ? "–" : value + " %";
+}

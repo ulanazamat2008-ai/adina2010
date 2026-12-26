@@ -1,0 +1,30 @@
+@* Өтінімнің жолы: Жаңа → Тағайындалды → Орындалуда → Орындалды *@
+<div class="stepper" id="stepper">
+    @for (int i = 0; i < Steps.Length && (!rejected || i <= current); i++)
+    {
+        bool passed = i < current, isCurrent = i == current;
+        bool isRejected = isCurrent && rejected, isFinal = isCurrent && Ticket.Status == TicketStatus.Done;
+        <div class="step @(passed ? "done" : "") @(isCurrent ? "current" : "") @(isRejected ? "rejected" : "") @(isFinal ? "final" : "")">
+            <div class="step-dot"><i class="bi @(isRejected ? "bi-x-lg" : passed || isFinal ? "bi-check-lg" : Steps[i].Icon())"></i></div>
+            <div class="step-label">@(isRejected ? TicketStatus.Rejected.Title() : Steps[i].Title())</div>
+        </div>
+    }
+</div>
+
+@code {
+    static readonly TicketStatus[] Steps = [TicketStatus.New, TicketStatus.Assigned, TicketStatus.InProgress, TicketStatus.Done];
+
+    [Parameter, EditorRequired] public Ticket Ticket { get; set; } = null!;
+
+    bool rejected;
+    int current;
+
+    protected override void OnParametersSet()
+    {
+        rejected = Ticket.Status == TicketStatus.Rejected;
+        // Қабылданбаған өтінімде белгі соңғы өткен қадамнан кейін тұрады
+        current = rejected
+            ? Math.Min(Array.IndexOf(Steps, Ticket.History[^1].OldStatus!.Value) + 1, Steps.Length - 1)
+            : Array.IndexOf(Steps, Ticket.Status);
+    }
+}

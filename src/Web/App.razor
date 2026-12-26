@@ -1,0 +1,64 @@
+@* Түбірлік компонент: адрес өзгергенде пайдаланушыға тиісті бетті көрсетеді *@
+@implements IDisposable
+@inject AppState State
+@inject NavigationManager Navigation
+@inject Browser Browser
+
+<PageTitle>@(State.CurrentUser is null && State.Route != "about" ? "Кіру" : State.Title) – Mini Service Desk</PageTitle>
+<ToastStack />
+
+@if (State.CurrentUser is { } user)
+{
+    <Shell User="user">
+        @if (!State.IsHomeRoute)
+        {
+            <ErrorBoundary @key="(State.Route, State.DataVersion)">
+                @PageMap.Find(user, State.Route)
+            </ErrorBoundary>
+        }
+    </Shell>
+}
+else if (State.Route == "about")
+{
+    <main class="content mx-auto">
+        <a href="#login" class="back-link"><i class="bi bi-arrow-left"></i> Кіру бетіне</a>
+        <AboutPage />
+    </main>
+}
+else
+{
+    <Landing />
+}
+
+@code {
+    protected override void OnInitialized()
+    {
+        State.Changed += Refresh;
+        Navigation.LocationChanged += OnLocationChanged;
+        OpenHomeIfNeeded();
+    }
+
+    protected override void OnAfterRender(bool firstRender) =>
+        Browser.SetBodyClass(State.CurrentUser is null ? "guest" : "app");
+
+    void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        OpenHomeIfNeeded();
+        Browser.ScrollTop();
+        StateHasChanged();
+    }
+
+    void OpenHomeIfNeeded()
+    {
+        if (State.CurrentUser is { } user && State.IsHomeRoute)
+            State.Go(PageMap.HomeOf(user));
+    }
+
+    void Refresh() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        State.Changed -= Refresh;
+        Navigation.LocationChanged -= OnLocationChanged;
+    }
+}

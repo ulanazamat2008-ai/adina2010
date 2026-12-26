@@ -1,0 +1,147 @@
+@* Санауыштар, сүзгілер және өтінімдер кестесі. Іріктеу мен санауды C++ модулі орындайды *@
+@inject TicketRepository Repository
+@inject AppState State
+
+<div class="stats-grid mb-4">
+    @foreach (var item in counts.Where(c => !HiddenStatuses.Contains(c.Key)))
+    {
+        <button type="button" class="stat-card sd-card @item.Key.CssClass() @(status == item.Key ? "active" : "")" @onclick="() => ToggleStatus(item.Key)">
+            <span class="stat-icon"><i class="bi @item.Key.Icon()"></i></span>
+            <span class="stat-text"><span class="stat-value">@item.Value</span><span class="stat-label">@item.Key.Title()</span></span>
+        </button>
+    }
+</div>
+
+<div class="sd-card">
+    <div class="toolbar">
+        <div class="search-box">
+            <i class="bi bi-search"></i>
+            <input type="search" id="search" class="form-control" placeholder="@Placeholder" @bind="query" @bind:event="oninput" @bind:after="Apply" />
+        </div>
+        <select id="filter-status" class="form-select" aria-label="Мәртебе" value="@(status?.ToString() ?? "")" @onchange="OnStatusChanged">
+            <option value="">Барлық мәртебелер</option>
+            @foreach (var s in TicketStatusExtensions.All)
+            {
+                <option value="@s">@s.Title()</option>
+            }
+        </select>
+        @if (CategoryFilter)
+        {
+            <select id="filter-category" class="form-select" aria-label="Санат" @bind="category" @bind:after="Apply">
+                <option value="">Барлық санаттар</option>
+                @foreach (string c in Category.All)
+                {
+                    <option value="@c">@c</option>
+                }
+            </select>
+        }
+        <button type="button" class="btn btn-icon" id="reset-filters" title="Сүзгілерді тазалау" aria-label="Сүзгілерді тазалау" @onclick="Clear"><i class="bi bi-arrow-counterclockwise"></i></button>
+        <div class="toolbar-count">Көрсетілді: <b>@visible.Count</b> / @Tickets.Count</div>
+    </div>
+    <div class="table-responsive">
+        <table class="table sd-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th style="width:70px">№</th><th>Өтінім</th><th>Санат</th>
+                    @if (ShowAuthor) { <th>Өтініш беруші</th> }
+                    @if (ShowWorker) { <th>Орындаушы</th> }
+                    <th>Мәртебе</th><th>Құрылды</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var ticket in visible)
+                {
+                    <tr class="ticket-row" @key="ticket.Id" @onclick="() => State.Go(Address(ticket))">
+                        <td><span class="ticket-id">#@ticket.Id</span></td>
+                        <td>
+                            <a href="#@Address(ticket)" class="ticket-title" @onclick:stopPropagation="true">@ticket.Title</a>
+                            <div class="ticket-desc">@ticket.Description</div>
+                        </td>
+                        <td><span class="cat-chip"><i class="bi @Look.CategoryIcon(ticket.Category)"></i>@ticket.Category</span></td>
+                        @if (ShowAuthor)
+                        {
+                            <td><span class="person"><Avatar User="Author(ticket)" />@Author(ticket).Name</span></td>
+                        }
+                        @if (ShowWorker)
+                        {
+                            <td>
+                                @if (Executor(ticket) is { } worker)
+                                {
+                                    <span class="person"><Avatar User="worker" />@worker.Name</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small"><i class="bi bi-hourglass"></i> тағайындалмаған</span>
+                                }
+                            </td>
+                        }
+                        <td><StatusPill Status="ticket.Status" /></td>
+                        <td class="text-nowrap small"><div class="fw-medium">@Look.Day(ticket.CreatedAt)</div><div class="text-muted">@Look.Hour(ticket.CreatedAt)</div></td>
+                    </tr>
+                }
+                @if (visible.Count == 0)
+                {
+                    <tr class="no-results">
+                        <td colspan="7">
+                            <div class="empty">
+                                <i class="bi @(Tickets.Count > 0 ? "bi-search" : "bi-inbox")"></i>
+                                <div class="fw-semibold">@(Tickets.Count > 0 ? "Ештеңе табылмады" : "Әзірге өтінім жоқ")</div>
+                                <div class="small">@(Tickets.Count > 0 ? "Іздеу шарттарын өзгертіп көріңіз" : "Өтінімдер осында пайда болады")</div>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public List<Ticket> Tickets { get; set; } = [];
+    [Parameter] public bool ShowAuthor { get; set; }
+    [Parameter] public bool ShowWorker { get; set; }
+    [Parameter] public bool CategoryFilter { get; set; }
+    [Parameter] public string Placeholder { get; set; } = "";
+    [Parameter] public TicketStatus[] HiddenStatuses { get; set; } = [];
+
+    string query = "", category = "";
+    TicketStatus? status;
+    List<Ticket> visible = [];
+    IReadOnlyDictionary<TicketStatus, int> counts = new Dictionary<TicketStatus, int>();
+
+    protected override void OnParametersSet()
+    {
+        counts = TicketAlgorithms.CountByStatus(Tickets);
+        Apply();
+    }
+
+    public void ToggleStatus(TicketStatus value)
+    {
+        status = status == value ? null : value;
+        Apply();
+        StateHasChanged();
+    }
+
+    void OnStatusChanged(ChangeEventArgs e)
+    {
+        status = Enum.TryParse<TicketStatus>(e.Value?.ToString(), out var value) ? value : null;
+        Apply();
+    }
+
+    void Clear()
+    {
+        (query, category, status) = ("", "", null);
+        Apply();
+    }
+
+    void Apply() => visible = TicketAlgorithms.Filter(Tickets, SearchText, query, status, category);
+
+    // Іздеу кестеде көрінетін барлық мәтін бойынша жүреді
+    string SearchText(Ticket t) => string.Join(' ', "#" + t.Id, t.Title, t.Description, t.Category,
+        ShowAuthor ? Author(t).Name : "", ShowWorker ? Executor(t)?.Name ?? "тағайындалмаған" : "",
+        t.Status.Title(), Look.DayHour(t.CreatedAt));
+
+    User Author(Ticket t) => Repository.GetUser(t.AuthorId);
+    User? Executor(Ticket t) => t.WorkerId is { } id ? Repository.GetUser(id) : null;
+    static string Address(Ticket t) => "ticket-" + t.Id;
+}

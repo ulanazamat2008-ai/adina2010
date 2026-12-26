@@ -1,0 +1,15 @@
+@inherits SdPage
+
+<PageHead Title="@Title" Eyebrow="@User.RoleName" Subtitle="@Subtitle">@Action</PageHead>
+<TicketTable @ref="table" Tickets="Repository.VisibleTo(User)" ShowAuthor="ShowAuthor" ShowWorker="ShowWorker"
+             CategoryFilter="CategoryFilter" Placeholder="@Placeholder" HiddenStatuses="HiddenStatuses" />
+
+@code {
+    TicketTable? table;
+
+    protected RenderFragment CreateLink =>
+        @<a href="#create" class="btn btn-gradient"><i class="bi bi-plus-lg"></i> Өтінім жасау</a>;
+
+    protected RenderFragment WaitingButton(int count) =>
+        @<button type="button" class="btn btn-soft" id="waiting" @onclick="() => table?.ToggleStatus(TicketStatus.New)"><i class="bi bi-inbox"></i> Тағайындауды күтуде: <b>@count</b></button>;
+}

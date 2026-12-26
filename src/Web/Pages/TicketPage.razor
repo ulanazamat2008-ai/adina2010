@@ -1,0 +1,200 @@
+@inherits SdPage
+@inject TicketService Service
+
+@if (ticket is null)
+{
+    <ErrorPage Code="404" Heading="Өтінім табылмады" Text="Мұндай өтінім жоқ." />
+}
+else if (!User.CanView(ticket))
+{
+    <ErrorPage Code="403" Heading="Қол жеткізу тыйым салынған" Text="Сізде бұл өтінімге қол жеткізу құқығы жоқ." />
+}
+else
+{
+    var author = Repository.GetUser(ticket.AuthorId);
+    var worker = ticket.WorkerId is { } id ? Repository.GetUser(id) : null;
+    var actions = User.GetActions(ticket);
+    bool canAssign = User is Dispatcher && !ticket.IsClosed;
+
+    <a href="#@PageMap.HomeOf(User)" class="back-link"><i class="bi bi-arrow-left"></i> Тізімге оралу</a>
+    <div class="ticket-hero sd-card">
+        <Scene Options="@(new SceneOptions(Palette: Id % 5, Seed: (uint)Id * 97, Peak: Id % 2 == 1, Birds: false))" />
+        <div class="ticket-hero-top">
+            <div class="min-w-0">
+                <div class="ticket-hero-id">Өтінім #@ticket.Id · <i class="bi @Look.CategoryIcon(ticket.Category)"></i> @ticket.Category</div>
+                <h1 class="ticket-hero-title">@ticket.Title</h1>
+            </div>
+            <span id="ticket-status" class="status-lg"><StatusPill Status="ticket.Status" /></span>
+        </div>
+        <Stepper Ticket="ticket" />
+    </div>
+
+    <div class="row g-4">
+        <div class="col-xl-8">
+            <div class="sd-card p-4 mb-4">
+                <div class="meta-grid mb-4">
+                    <div class="meta-item">
+                        <div class="meta-label"><i class="bi bi-person"></i> Өтініш беруші</div>
+                        <div class="meta-value"><Avatar User="author" /><span>@author.Name</span></div>
+                    </div>
+                    <div class="meta-item">
+                        <div class="meta-label"><i class="bi bi-tools"></i> Орындаушы</div>
+                        <div class="meta-value">
+                            @if (worker is not null)
+                            {
+                                <Avatar User="worker" /><span>@worker.Name</span>
+                            }
+                            else
+                            {
+                                <span class="text-muted fw-normal">тағайындалмаған</span>
+                            }
+                        </div>
+                    </div>
+                    <div class="meta-item">
+                        <div class="meta-label"><i class="bi bi-calendar3"></i> Құрылған күні</div>
+                        <div class="meta-value">@Look.DayHour(ticket.CreatedAt)</div>
+                    </div>
+                </div>
+                <h2 class="section-label">Сипаттама</h2>
+                <p class="ticket-description mb-0" style="white-space:pre-line">@ticket.Description</p>
+                @if (ticket.Photo is not null)
+                {
+                    <h2 class="section-label mt-4">Фото</h2>
+                    <div class="photo-frame"><img src="@ticket.Photo" alt="Өтінімге фото" /></div>
+                }
+            </div>
+            <div class="sd-card p-4">
+                <h2 class="card-heading"><i class="bi bi-clock-history"></i> Өзгерістер тарихы</h2>
+                <ul class="timeline" id="timeline">
+                    @for (int i = 0; i < ticket.History.Count; i++)
+                    {
+                        var entry = ticket.History[i];
+                        var who = Repository.GetUser(entry.UserId);
+                        <li class="timeline-item @(changed && i == ticket.History.Count - 1 ? "is-new" : "")">
+                            <span class="timeline-dot @entry.NewStatus.CssClass()"><i class="bi @entry.NewStatus.Icon()"></i></span>
+                            <div class="timeline-head"><strong>@who.Name</strong><span class="role">@who.RoleName</span><span class="time">@Look.DayHour(entry.Time)</span></div>
+                            @if (entry.OldStatus != entry.NewStatus)
+                            {
+                                <div class="timeline-change">
+                                    @if (entry.OldStatus is { } old)
+                                    {
+                                        <StatusPill Status="old" /><i class="bi bi-arrow-right text-muted"></i>
+                                    }
+                                    <StatusPill Status="entry.NewStatus" />
+                                </div>
+                            }
+                            @if (entry.Comment is not null)
+                            {
+                                <div class="timeline-comment" style="white-space:pre-line">@entry.Comment</div>
+                            }
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+
+        <div class="col-xl-4">
+            @if (canAssign)
+            {
+                <div class="sd-card p-4 mb-4" id="assign-card">
+                    <h2 class="card-heading"><i class="bi bi-person-plus"></i> Орындаушы тағайындау</h2>
+                    <form id="assign-form" novalidate @onsubmit="Assign">
+                        <div class="field mb-3">
+                            <select class="form-select @(workerError ? "is-invalid" : "")" id="worker-select" aria-label="Орындаушы" @bind="workerId" @bind:after="() => workerError = false">
+                                <option value="0">– орындаушыны таңдаңыз –</option>
+                                @foreach (var w in Repository.Workers)
+                                {
+                                    <option value="@w.Id">@w.Name</option>
+                                }
+                            </select>
+                            <div class="invalid-feedback">Орындаушыны таңдаңыз</div>
+                        </div>
+                        <button type="submit" class="btn btn-gradient w-100"><i class="bi bi-person-check"></i> Тағайындау</button>
+                    </form>
+                </div>
+            }
+            @if (actions.Count > 0)
+            {
+                <div class="sd-card p-4" id="status-card">
+                    <h2 class="card-heading"><i class="bi bi-arrow-repeat"></i> Мәртебені өзгерту</h2>
+                    <div class="mb-3">
+                        <label for="comment" class="form-label">Түсініктеме</label>
+                        <textarea id="comment" class="form-control @(commentError is not null ? "is-invalid is-required" : "")" rows="4" maxlength="2000"
+                                  placeholder="Не істелді / неге қабылданбады" @bind="comment" @bind:event="oninput" @bind:after="() => commentError = null"></textarea>
+                        <div class="invalid-feedback" id="comment-error">@commentError</div>
+                        <div class="form-text"><i class="bi bi-info-circle"></i> Өтінімді жабатын әрекеттерде түсініктеме міндетті</div>
+                    </div>
+                    <div class="d-grid gap-2" id="status-buttons">
+                        @foreach (var action in actions)
+                        {
+                            <button type="button" class="btn btn-status btn-@action.Status.CssClass()" @onclick="() => Change(action.Status)">
+                                <i class="bi @Look.ActionIcon(action.Status)"></i> @action.Label
+                            </button>
+                        }
+                    </div>
+                </div>
+            }
+            else if (!canAssign)
+            {
+                <div class="sd-card p-4 note-card">
+                    @if (ticket.IsClosed)
+                    {
+                        <i class="bi bi-lock"></i>
+                        <div><b>Өтінім жабылды.</b><br />Онымен енді ешқандай әрекет жасауға болмайды.</div>
+                    }
+                    else
+                    {
+                        <i class="bi bi-envelope-paper"></i>
+                        <div><b>Мәртебені осы жерден бақылаңыз.</b><br />Әр өзгеріс туралы сізге хат келеді.</div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    Ticket? ticket;
+    int workerId;
+    string comment = "";
+    string? commentError;
+    bool workerError, changed;
+
+    protected override string Title => $"№{Id} өтінім";
+
+    protected override void OnParametersSet()
+    {
+        ticket = Repository.FindTicket(Id);
+        base.OnParametersSet();
+    }
+
+    protected override void OnInitialized() => workerId = Repository.FindTicket(Id)?.WorkerId ?? 0;
+
+    void Assign()
+    {
+        workerError = workerId == 0;
+        if (workerError) return;
+        if (Service.Assign(User, ticket!, workerId) is { } error)
+        {
+            State.Notify("danger", error);
+            return;
+        }
+        changed = true;
+        State.Notify("success", $"«{Repository.GetUser(workerId).Name}» орындаушы болып тағайындалды. Оған хабарлама жіберілді.");
+    }
+
+    void Change(TicketStatus status)
+    {
+        if (Service.ChangeStatus(User, ticket!, status, comment) is { } error)
+        {
+            if (status.RequiresComment() && string.IsNullOrWhiteSpace(comment)) commentError = error;
+            else State.Notify("danger", error);
+            return;
+        }
+        comment = "";
+        changed = true;
+        State.Notify("success", $"Мәртебе «{status.Title()}» болып өзгерді. Өтініш берушіге хабарлама жіберілді.");
+    }
+}

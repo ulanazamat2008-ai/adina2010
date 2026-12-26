@@ -1,0 +1,19 @@
+@implements IDisposable
+@inject AppState State
+
+<div class="toast-stack" id="toast-stack">
+    @foreach (var toast in State.Toasts.ToList())
+    {
+        <div class="sd-toast sd-toast-@toast.Type" role="alert" @key="toast">
+            <span class="ti"><i class="bi @(toast.Type == "success" ? "bi-check-circle-fill" : toast.Type == "danger" ? "bi-x-circle-fill" : "bi-exclamation-triangle-fill")"></i></span>
+            <div class="tt">@toast.Message</div>
+            <button type="button" class="tc" aria-label="Жабу" @onclick="() => State.Hide(toast)"><i class="bi bi-x-lg"></i></button>
+        </div>
+    }
+</div>
+
+@code {
+    protected override void OnInitialized() => State.Changed += Refresh;
+    void Refresh() => InvokeAsync(StateHasChanged);
+    public void Dispose() => State.Changed -= Refresh;
+}

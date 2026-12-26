@@ -1,0 +1,158 @@
+@* Жүйеге кірмеген адамға көрінетін басты бет *@
+@inject AppState State
+@inject Browser Browser
+
+<main class="lp">
+    <header class="lp-nav">
+        <a class="brand" href="#login"><Brand /></a>
+        <nav class="lp-links d-none d-md-flex">
+            <button type="button" @onclick="ToReasons">Мүмкіндіктер</button>
+            <button type="button" @onclick="ToLogin">Рөлдер</button>
+            <a href="#about">Жоба туралы</a>
+            <button type="button" @onclick="ToLogin">Кіру</button>
+        </nav>
+        <div class="lp-social">
+            <a href="@Source" target="_blank" rel="noopener" aria-label="GitHub"><i class="bi bi-github"></i></a>
+            <button type="button" aria-label="Кіру" @onclick="ToLogin"><i class="bi bi-person-circle"></i></button>
+        </div>
+    </header>
+
+    <section class="lp-hero">
+        <Scene Options="@(new SceneOptions(Palette: 0, Seed: 11, Peak: true, Frame: true))" />
+        <div class="lp-hero-content">
+            <div class="lp-eyebrow">Өтінімдерді бір жерден басқарыңыз</div>
+            <h1 class="lp-title">Mini Service<br />Desk</h1>
+            <p class="lp-sub">Қызмет көрсетуге өтінімдер жүйесі – IT-қолдау мен жөндеу жұмыстары толық бақылауда</p>
+        </div>
+        <button type="button" class="lp-scroll" @onclick="ToReasons">Толығырақ</button>
+    </section>
+
+    <section class="lp-section" id="lp-reasons">
+        <div class="lp-eyebrow">Мүмкіндіктер</div>
+        <h2 class="lp-h2">Бес себеп: неге Service Desk қолдану керек</h2>
+        <div class="reasons">
+            <div class="dcluster dcluster-left d-none d-xl-block">
+                <Diamond Size="300" Options="@(new SceneOptions(4, 3, Terraces: true))" Style="left:0;top:0" />
+                <Diamond Size="190" Options="@(new SceneOptions(1, 8))" Style="left:150px;top:190px" />
+                <Diamond Size="140" Options="@(new SceneOptions(3, 21, Peak: true))" Style="left:260px;top:40px" />
+                <Diamond Size="96" Icon="bi-tools" Style="left:70px;top:330px" />
+            </div>
+            <div class="reason-list">
+                @foreach (var (icon, title, text) in Reasons)
+                {
+                    <div class="reason"><div class="reason-title"><i class="bi @icon"></i>@title</div><div class="reason-text">@text</div></div>
+                }
+            </div>
+            <div class="dcluster dcluster-right d-none d-xl-block">
+                <Diamond Size="290" Options="@(new SceneOptions(0, 5, Terraces: true))" Style="right:0;top:30px" />
+                <Diamond Size="180" Options="@(new SceneOptions(2, 14))" Style="right:150px;top:230px" />
+                <Diamond Size="120" Icon="bi-headset" Style="right:250px;top:60px" />
+            </div>
+        </div>
+        <button type="button" class="btn btn-outline-gold mt-5" @onclick="ToLogin">Жүйеге кіру</button>
+    </section>
+
+    <section class="lp-section lp-login-section" id="lp-login">
+        <div class="lp-eyebrow">Рөлдер</div>
+        <h2 class="lp-h2">Рөліңізді таңдап, жүйеге кіріңіз</h2>
+        <div class="login-grid">
+            <div class="login-panel">
+                <Scene Options="@(new SceneOptions(Palette: 1, Seed: 42, Peak: true))" />
+                <div class="auth-card">
+                    <h3 class="auth-title">Қош келдіңіз</h3>
+                    <p class="auth-sub">Email мен құпиясөзді енгізіңіз немесе рөлдердің бірін таңдаңыз</p>
+                    <form id="login-form" novalidate @onsubmit="SignIn">
+                        <div class="field mb-3">
+                            <label for="email" class="form-label">Email</label>
+                            <div class="input-icon">
+                                <i class="bi bi-envelope"></i>
+                                <input type="email" class="form-control @(emailError ? "is-invalid" : "")" id="email" placeholder="name@company.kz" autocomplete="username"
+                                       @bind="email" @bind:event="oninput" @bind:after="() => emailError = false" />
+                            </div>
+                            <div class="invalid-feedback @(emailError ? "d-block" : "")">Дұрыс email енгізіңіз</div>
+                        </div>
+                        <div class="field mb-4">
+                            <label for="password" class="form-label">Құпиясөз</label>
+                            <div class="input-icon">
+                                <i class="bi bi-lock"></i>
+                                <input type="@(showPassword ? "text" : "password")" class="form-control @(passwordError ? "is-invalid" : "")" id="password" placeholder="••••••" autocomplete="current-password"
+                                       @bind="password" @bind:event="oninput" @bind:after="() => passwordError = false" />
+                                <button type="button" class="pass-toggle" aria-label="Құпиясөзді көрсету" @onclick="() => showPassword = !showPassword"><i class="bi @(showPassword ? "bi-eye-slash" : "bi-eye")"></i></button>
+                            </div>
+                            <div class="invalid-feedback @(passwordError ? "d-block" : "")">Құпиясөзді енгізіңіз</div>
+                        </div>
+                        <button class="btn btn-gradient btn-lg w-100" type="submit">Кіру <i class="bi bi-arrow-right"></i></button>
+                    </form>
+                    <p class="demo-note">
+                        Барлығының құпиясөзі: <code>123456</code> · басқа аккаунттар:
+                        <a href="#login" @onclick:preventDefault="true" @onclick="@(() => Fill("user2@example.com"))">user2</a>,
+                        <a href="#login" @onclick:preventDefault="true" @onclick="@(() => Fill("worker2@example.com"))">worker2</a>
+                    </p>
+                </div>
+            </div>
+            <div class="role-list">
+                @foreach (var (number, account, title, text) in Roles)
+                {
+                    <button type="button" class="role-row demo-btn" @onclick="() => State.SignIn(account, DemoPassword)">
+                        <span class="role-no">@number</span>
+                        <span class="role-body">
+                            <span class="role-title">@title</span><span class="role-text">@text</span>
+                            <span class="role-go"><i class="bi bi-arrow-right"></i> Бір басумен кіру</span>
+                        </span>
+                    </button>
+                }
+                <a href="#about" class="btn btn-outline-gold role-about"><i class="bi bi-journal-check"></i> Жоба туралы</a>
+            </div>
+        </div>
+    </section>
+
+    <footer class="lp-footer">
+        <div class="lp-footer-icons">
+            <a href="@Source" target="_blank" rel="noopener" aria-label="GitHub"><i class="bi bi-github"></i></a>
+            <a href="#about" aria-label="Жоба туралы"><i class="bi bi-journal-text"></i></a>
+            <button type="button" aria-label="Кіру" @onclick="ToLogin"><i class="bi bi-box-arrow-in-right"></i></button>
+        </div>
+        <div>Mini Service Desk · @DateTime.Now.Year · Деректер сіздің браузеріңізде сақталады</div>
+    </footer>
+</main>
+
+@code {
+    const string Source = "https://github.com/ulanazamat2008-ai/adina2010";
+    const string DemoPassword = "123456";
+
+    static readonly (string, string, string, string)[] Roles =
+    [
+        ("01", "user@example.com", "Өтініш беруші", "Өтінім жасайды, мәртебесін және хаттарын бақылайды"),
+        ("02", "dispatcher@example.com", "Диспетчер", "Барлық өтінімді көреді, орындаушыға тағайындайды"),
+        ("03", "worker@example.com", "Орындаушы", "Тапсырманы жұмысқа алады, аяқтайды немесе қабылдамайды")
+    ];
+
+    static readonly (string, string, string)[] Reasons =
+    [
+        ("bi-inbox", "Бір орталық", "Барлық өтінім бір жерде: IT, сантехника, электрика, жиһаз – ештеңе жоғалмайды."),
+        ("bi-diagram-3", "Анық жол", "Әр өтінім «Жаңа» мәртебесінен «Орындалды» мәртебесіне дейінгі қадамдармен көрінеді."),
+        ("bi-envelope-paper", "Email-хабарлама", "Орындаушы тағайындалғанда және мәртебе өзгергенде хат автоматты түрде жазылады."),
+        ("bi-clock-history", "Толық тарих", "Кім, қашан, қандай мәртебеге ауыстырды және қандай түсініктеме қалдырды – бәрі сақталады."),
+        ("bi-shield-lock", "Рөлдер бойынша бөлу", "Әр рөл тек өзіне рұқсат етілгенді көреді, бөтен бет ашылса – 403.")
+    ];
+
+    string email = "", password = "";
+    bool emailError, passwordError, showPassword;
+
+    void ToReasons() => Browser.ScrollTo("lp-reasons");
+    void ToLogin() => Browser.ScrollTo("lp-login");
+
+    void Fill(string account)
+    {
+        (email, password) = (account, DemoPassword);
+        emailError = passwordError = false;
+    }
+
+    void SignIn()
+    {
+        emailError = !System.Net.Mail.MailAddress.TryCreate(email.Trim(), out var address) || !address.Host.Contains('.');
+        passwordError = password == "";
+        if (!emailError && !passwordError && !State.SignIn(email, password))
+            State.Notify("danger", "Email немесе құпиясөз қате.");
+    }
+}

@@ -1,0 +1,17 @@
+@* Пейзаж баптаулары өзгермесе, қайта салынбайды *@
+@((MarkupString)svg)
+
+@code {
+    [Parameter, EditorRequired] public SceneOptions Options { get; set; } = null!;
+
+    SceneOptions? drawn;
+    string svg = "";
+
+    protected override void OnParametersSet()
+    {
+        if (Options == drawn) return;
+        drawn = Options;
+        svg = new SceneBuilder(Options).Build();
+    }
+
+}

@@ -1,0 +1,6 @@
+<span class="avatar avatar-c@(Look.Hash(User.Name, 0) % 6) @(Large ? "avatar-lg" : "")" title="@User.Name">@User.Initials</span>
+
+@code {
+    [Parameter, EditorRequired] public User User { get; set; } = null!;
+    [Parameter] public bool Large { get; set; }
+}

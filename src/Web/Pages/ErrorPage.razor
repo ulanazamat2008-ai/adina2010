@@ -1,0 +1,16 @@
+@inherits SdPage
+
+<div class="error-page">
+    <Diamond Size="120" Icon="@(Code == 403 ? "bi-shield-lock" : "bi-search")" Class="mx-auto mb-4" />
+    <div class="error-code">@Code</div>
+    <h2 class="error-title">@Heading</h2>
+    <p class="text-muted mb-4">@Text</p>
+    <a class="btn btn-gradient" href="#home"><i class="bi bi-house"></i> Басты бетке</a>
+</div>
+
+@code {
+    [Parameter] public int Code { get; set; } = 404;
+    [Parameter] public string Heading { get; set; } = "";
+    [Parameter] public string Text { get; set; } = "";
+    protected override string Title => Heading;
+}

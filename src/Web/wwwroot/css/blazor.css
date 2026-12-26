@@ -1,0 +1,23 @@
+/* Жүктеу экраны және Blazor-ға қатысты қосымша стильдер */
+.app-loading { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; color: #a9b8ae; }
+.app-loading-title { font-family: Forum, serif; font-size: 2.4rem; color: #f3d48a; }
+.app-loading-bar { width: 220px; height: 3px; background: rgba(255, 255, 255, .12); }
+.app-loading-bar span { display: block; height: 100%; width: var(--blazor-load-percentage, 5%); background: #c9a45a; transition: width .2s; }
+#blazor-error-ui { display: none; position: fixed; inset: auto 0 0 0; padding: .9rem 1.2rem; background: #5b1f1f; color: #fff; z-index: 2000; }
+#blazor-error-ui a { color: #f3d48a; }
+/* Файл өрісі сурет аймағын толық жауып тұрады: басу да, сүйреп әкелу де істейді */
+.dropzone { position: relative; }
+.dropzone input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; z-index: 1; }
+.dropzone #photo-remove { position: relative; z-index: 2; }
+.report-table td, .report-table th { text-align: center; }
+.report-table td:first-child, .report-table th:first-child { text-align: left; }
+/* Кестенің барлық бағаны 1440 пиксельдік экранға сыяды */
+.sd-table > thead > tr > th { padding-left: .6rem; padding-right: .6rem; letter-spacing: .06em; }
+.sd-table > tbody > tr > td { padding-left: .6rem; padding-right: .6rem; }
+.report-table > thead > tr > th { white-space: normal; }
+.ticket-desc { max-width: 250px; }
+.toolbar .form-select { padding-right: 2.4rem; min-width: 215px; }
+.mini-steps .status-pill { flex-shrink: 0; }
+.role-chip { gap: .45rem; }
+.role-chip > i { margin-right: .35rem; }
+@media (min-width: 1200px) { .about-grid { grid-template-columns: repeat(3, 1fr); } }

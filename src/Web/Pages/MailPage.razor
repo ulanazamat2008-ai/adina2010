@@ -1,0 +1,42 @@
+@inherits SdPage
+
+<PageHead Title="@Title" Eyebrow="Хабарламалар" Subtitle="Жүйе жіберген email-хабарламалар">
+    <div class="mail-tabs">
+        <button type="button" class="@(all ? "" : "active")" @onclick="() => all = false">Маған</button>
+        <button type="button" class="@(all ? "active" : "")" @onclick="() => all = true">Барлық хаттар</button>
+    </div>
+</PageHead>
+
+<div class="demo-banner">
+    <i class="bi bi-info-circle"></i>
+    <div>Орындаушы тағайындалғанда хат <b>орындаушыға</b>, мәртебе өзгергенде <b>өтініш берушіге</b> жазылады. Бұл – оқу нұсқасы, сондықтан хаттар нақты поштаға кетпей, осы бөлімде көрсетіледі.</div>
+</div>
+
+<div class="mail-list">
+    @foreach (var mail in Repository.Mails.Where(m => all || m.ToUserId == User.Id).Reverse())
+    {
+        <div class="sd-card mail-item" @key="mail.Id">
+            <div class="mail-head">
+                <span class="mail-subject"><i class="bi bi-envelope text-primary me-1"></i>@mail.Subject</span>
+                <span class="mail-time">@Look.DayHour(mail.Time)</span>
+            </div>
+            <div class="mail-meta mb-2">Кімге: <b>@mail.ToName</b> &lt;@mail.ToEmail&gt; · Кімнен: servicedesk@@localhost</div>
+            <pre class="mail-body">@mail.Body</pre>
+        </div>
+    }
+    @if (!Repository.Mails.Any(m => all || m.ToUserId == User.Id))
+    {
+        <div class="sd-card">
+            <div class="empty">
+                <i class="bi bi-envelope-open"></i>
+                <div class="fw-semibold">Әзірге хат жоқ</div>
+                <div class="small">Диспетчер орындаушы тағайындағанда немесе өтінім мәртебесі өзгергенде хаттар пайда болады</div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    bool all;
+    protected override string Title => "Пошта";
+}

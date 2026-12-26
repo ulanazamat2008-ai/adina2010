@@ -1,0 +1,27 @@
+<div class="page-head page-banner">
+    <Scene Options="scene" />
+    <div class="pb-content">
+        <div class="page-eyebrow">@Eyebrow</div>
+        <h1 class="page-title">@Title</h1>
+        <p class="page-sub">@Subtitle</p>
+    </div>
+    @if (ChildContent is not null)
+    {
+        <div class="pb-right">@ChildContent</div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string Eyebrow { get; set; } = "Service Desk";
+    [Parameter] public string Subtitle { get; set; } = "";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    SceneOptions scene = new();
+
+    protected override void OnParametersSet()
+    {
+        uint hash = Look.Hash(Title);
+        scene = new SceneOptions(Palette: (int)(hash % 5), Seed: hash, Terraces: hash % 2 == 0);
+    }
+}

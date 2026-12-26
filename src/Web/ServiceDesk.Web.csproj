@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>ServiceDesk.Web</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <CompressionEnabled>false</CompressionEnabled>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.*" />
+    <ProjectReference Include="..\Domain\ServiceDesk.Domain.csproj" />
+  </ItemGroup>
+
+  <!-- C++ модулі WebAssembly кодына айналып, C# кодымен бірге жиналады -->
+  <ItemGroup>
+    <NativeFileReference Include="..\Core\core.cpp" />
+  </ItemGroup>
+
+</Project>

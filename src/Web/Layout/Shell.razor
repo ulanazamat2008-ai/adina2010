@@ -1,0 +1,89 @@
+@* Кірген пайдаланушыға ортақ қабық: мәзір, жоғарғы жолақ, беттің мазмұны *@
+@inject AppState State
+@inject TicketRepository Repository
+
+<aside class="sidebar offcanvas-lg offcanvas-start @(menuOpen ? "show" : "")" id="sidebar" tabindex="-1" aria-label="Мәзір">
+    <div class="sidebar-inner">
+        <div class="d-flex align-items-center justify-content-between">
+            <a class="brand" href="#@PageMap.HomeOf(User)"><Brand /></a>
+            <button type="button" class="btn-close btn-close-white d-lg-none mb-4" aria-label="Жабу" @onclick="() => menuOpen = false"></button>
+        </div>
+        <div class="sidebar-label">Навигация</div>
+        <nav class="nav flex-column">
+            @foreach (var item in PageMap.MenuOf(User))
+            {
+                <a class="nav-link @(IsActive(item) ? "active" : "")" href="#@item.Route" @onclick="() => menuOpen = false">
+                    <i class="bi @item.Icon"></i><span>@item.Title</span>
+                    @if (item.Route == "mail" && MailCount > 0)
+                    {
+                        <span class="badge-count">@MailCount</span>
+                    }
+                </a>
+            }
+        </nav>
+        <div class="sidebar-promo">
+            <i class="bi bi-bell"></i>
+            <div>Өзгерістер туралы хабарламалар <b>email</b>-ге жіберіледі – оларды «Пошта» бөлімінен көресіз</div>
+        </div>
+        <div class="sidebar-footer">
+            <div class="user-card">
+                <Avatar User="User" Large="true" />
+                <div class="min-w-0">
+                    <div class="user-name text-truncate">@User.Name</div>
+                    <div class="user-role">@User.RoleName</div>
+                </div>
+            </div>
+            <button type="button" class="btn btn-reset-demo w-100 @(confirmReset ? "confirm" : "")" @onclick="Reset">
+                <i class="bi bi-arrow-counterclockwise"></i>
+                <span>@(confirmReset ? "Растау үшін тағы басыңыз" : "Деректерді бастапқы күйге қайтару")</span>
+            </button>
+            <button type="button" class="btn btn-logout w-100" @onclick="State.SignOut"><i class="bi bi-box-arrow-right"></i> Шығу</button>
+        </div>
+    </div>
+</aside>
+@if (menuOpen)
+{
+    <div class="offcanvas-backdrop show d-lg-none" @onclick="() => menuOpen = false"></div>
+}
+
+<div class="app-main">
+    <header class="topbar">
+        <button class="btn btn-icon d-lg-none" type="button" aria-label="Мәзірді ашу" @onclick="() => menuOpen = true"><i class="bi bi-list"></i></button>
+        <div class="topbar-crumbs">
+            <span class="text-muted d-none d-sm-inline">Mini Service Desk</span>
+            <i class="bi bi-chevron-right text-muted small d-none d-sm-inline"></i>
+            <span class="fw-semibold" id="crumb-title">@State.Title</span>
+        </div>
+        <div class="ms-auto d-flex align-items-center gap-2">
+            <span class="role-chip"><i class="bi bi-person-badge"></i><span class="d-none d-sm-inline">@User.RoleName</span></span>
+        </div>
+    </header>
+    <main class="content" id="page">@ChildContent</main>
+    <footer class="app-footer">Mini Service Desk · @DateTime.Now.Year · Қызмет көрсетуге өтінімдер жүйесі</footer>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public User User { get; set; } = null!;
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    bool menuOpen, confirmReset;
+
+    int MailCount => Repository.Mails.Count(m => m.ToUserId == User.Id);
+
+    bool IsActive(PageInfo page) =>
+        State.Route == page.Route || (State.Route.StartsWith("ticket-") && page.Route == PageMap.HomeOf(User));
+
+    async Task Reset()
+    {
+        if (confirmReset)
+        {
+            confirmReset = false;
+            State.ResetData();
+            return;
+        }
+        confirmReset = true;
+        StateHasChanged();
+        await Task.Delay(4000);
+        confirmReset = false;
+    }
+}

@@ -1,0 +1,64 @@
+@inherits SdPage
+
+<PageHead Title="@Title" Eyebrow="Техникалық тапсырма" Subtitle="Жүйенің құрылымы және тапсырма талаптарының орындалуы" />
+
+<div class="about-grid mb-4">
+    <div class="sd-card about-card">
+        <h3><i class="bi bi-people"></i>1. Пайдаланушы рөлдері</h3>
+        <ul>
+            <Item><b>Өтініш беруші</b> – өтінім жасайды, тек өз өтінімдерін көреді</Item>
+            <Item><b>Диспетчер</b> – барлық өтінімді көреді, орындаушы тағайындайды, есепті қарайды</Item>
+            <Item><b>Орындаушы</b> – өзіне тағайындалғанын көреді, мәртебе өзгертіп, түсініктеме жазады</Item>
+        </ul>
+    </div>
+    <div class="sd-card about-card">
+        <h3><i class="bi bi-diagram-3"></i>2. Өтінімнің өмірлік циклі</h3>
+        <ul>
+            <Item><StatusPill Status="TicketStatus.New" /> – жасалғанда автоматты түрде</Item>
+            <Item><StatusPill Status="TicketStatus.Assigned" /> – диспетчер орындаушыны таңдады</Item>
+            <Item><StatusPill Status="TicketStatus.InProgress" /> – орындаушы жұмысқа алды</Item>
+            <Item><StatusPill Status="TicketStatus.Done" /> – не істелгенін жазу міндетті</Item>
+            <Item><StatusPill Status="TicketStatus.Rejected" /> – себебін жазу міндетті</Item>
+        </ul>
+    </div>
+    <div class="sd-card about-card">
+        <h3><i class="bi bi-cpu"></i>3. C++ модулі</h3>
+        <ul>
+            <Item>Өтінім өрістерін және фото файлын тексеру</Item>
+            <Item>Мәртебенің ауысу ережелері</Item>
+            <Item>Кілт сөз, мәртебе және санат бойынша іріктеу</Item>
+            <Item>Мәртебелерді санау, орындалу пайызы және орташа уақыт</Item>
+        </ul>
+    </div>
+    <div class="sd-card about-card">
+        <h3><i class="bi bi-braces"></i>4. C# бөлігі</h3>
+        <ul>
+            <Item>Өтінім, пайдаланушы, тарих және хат кластары</Item>
+            <Item>Өтінім жасау, тағайындау және мәртебе ауыстыру операциялары</Item>
+            <Item>Blazor беттері мен компоненттері</Item>
+            <Item>Деректерді браузер қоймасына сақтау</Item>
+        </ul>
+    </div>
+    <div class="sd-card about-card">
+        <h3><i class="bi bi-ui-checks"></i>5. Функциялар</h3>
+        <ul>
+            <Item>Өтінім формасы: тақырып, санат, сипаттама, бір фото</Item>
+            <Item>Кестеде іздеу мен сүзгі бетті жаңартпай жұмыс істейді</Item>
+            <Item>Өтінім карточкасында өзгерістердің толық тарихы бар</Item>
+            <Item>Тағайындау және мәртебе өзгерту туралы хаттар «Пошта» бөлімінде</Item>
+        </ul>
+    </div>
+    <div class="sd-card about-card">
+        <h3><i class="bi bi-code-slash"></i>6. Технологиялар</h3>
+        <ul>
+            <Item>C++17, C# 14, .NET 10, Blazor WebAssembly</Item>
+            <Item>HTML5, CSS3, Bootstrap 5</Item>
+            <Item>Екі тілдегі код WebAssembly форматына жиналып, браузерде орындалады</Item>
+            <Item>Бастапқы код: <a href="https://github.com/ulanazamat2008-ai/adina2010" target="_blank" rel="noopener">GitHub</a></Item>
+        </ul>
+    </div>
+</div>
+
+@code {
+    protected override string Title => "Жоба туралы";
+}

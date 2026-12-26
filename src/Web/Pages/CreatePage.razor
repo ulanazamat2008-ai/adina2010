@@ -1,0 +1,162 @@
+@inherits SdPage
+@inject TicketService Service
+@inject Browser Browser
+
+<PageHead Title="@Title" Eyebrow="Өтінім жасау" Subtitle="Мәселені сипаттаңыз – диспетчер орындаушы тағайындайды, ал сізге хабарлама келеді" />
+
+<div class="row g-4">
+    <div class="col-xl-8">
+        <form id="create-ticket-form" class="sd-card p-4 p-md-5" novalidate @onsubmit="Submit">
+            <div class="field mb-4">
+                <label for="title" class="form-label">Тақырып <span class="req">*</span></label>
+                <input type="text" class="form-control form-control-lg @Invalid(TicketErrors.Title)" id="title" maxlength="150"
+                       placeholder="Мысалы: 214-кабинетте принтер жұмыс істемейді" @bind="title" @bind:event="oninput" @bind:after="() => Clear(TicketErrors.Title)" />
+                <div class="invalid-feedback">Тақырып 3-тен 150 таңбаға дейін болуы керек</div>
+            </div>
+
+            <div class="field mb-4">
+                <div class="form-label">Санат <span class="req">*</span></div>
+                <div class="cat-grid @Invalid(TicketErrors.Category)" id="category-grid">
+                    @for (int i = 0; i < Category.All.Length; i++)
+                    {
+                        string name = Category.All[i], id = "cat-" + i;
+                        <div class="cat-tile">
+                            <input type="radio" name="category" id="@id" checked="@(category == name)" @onchange="() => SelectCategory(name)" />
+                            <label for="@id"><i class="bi @Look.CategoryIcon(name)"></i><span>@name</span></label>
+                        </div>
+                    }
+                </div>
+                <div class="invalid-feedback @Shown(TicketErrors.Category)">Санатты таңдаңыз</div>
+            </div>
+
+            <div class="field mb-4">
+                <label for="description" class="form-label">Мәселенің сипаттамасы <span class="req">*</span></label>
+                <textarea class="form-control @Invalid(TicketErrors.Description)" id="description" rows="6" maxlength="2000"
+                          placeholder="Не болды, қай жерде және қашаннан бері? Не істеп көрдіңіз?" @bind="description" @bind:event="oninput" @bind:after="() => Clear(TicketErrors.Description)"></textarea>
+                <div class="d-flex justify-content-between align-items-start gap-2 mt-1">
+                    <div class="invalid-feedback @Shown(TicketErrors.Description)">Сипаттама 10-нан 2000 таңбаға дейін болуы керек</div>
+                    <small class="char-counter ms-auto">@description.Length / 2000</small>
+                </div>
+            </div>
+
+            <div class="field mb-4">
+                <div class="form-label">Фото <span class="text-muted fw-normal">(міндетті емес)</span></div>
+                <div class="dropzone @(photo is not null ? "has-file" : "") @(photoError ? "is-invalid" : "")" id="dropzone">
+                    <InputFile @key="photoKey" id="photo" accept="image/jpeg,image/png,image/gif,image/webp" aria-label="Фото таңдау" OnChange="LoadPhoto" />
+                    <span class="dz-empty">
+                        <i class="bi bi-cloud-arrow-up"></i>
+                        <span class="dz-title">Фотоны осында сүйреп әкеліңіз немесе <u>файлды таңдаңыз</u></span>
+                        <span class="dz-hint">JPG, PNG, GIF немесе WEBP · 5 МБ-қа дейін</span>
+                    </span>
+                    <span class="dz-filled">
+                        <img id="photo-preview" src="@photo" alt="Алдын ала қарау" />
+                        <span class="dz-file"><i class="bi bi-image"></i> <span>@photoName</span></span>
+                        <button type="button" class="btn btn-sm btn-soft-danger" id="photo-remove" @onclick="RemovePhoto"><i class="bi bi-trash"></i> Алып тастау</button>
+                    </span>
+                </div>
+                <div class="invalid-feedback @(photoError ? "d-block" : "")" id="photo-error">Тек 5 МБ-тан аспайтын суретті жүктеуге болады</div>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+                <button type="submit" class="btn btn-gradient btn-lg"><i class="bi bi-send"></i> Өтінімді жіберу</button>
+                <a href="#my" class="btn btn-ghost btn-lg">Болдырмау</a>
+            </div>
+        </form>
+    </div>
+
+    <div class="col-xl-4">
+        <div class="sd-card p-4 tips-card">
+            <div class="tips-icon"><i class="bi bi-lightbulb"></i></div>
+            <h2 class="h6 fw-bold mt-3">Жақсы өтінімді қалай жазу керек</h2>
+            <ul class="tips-list">
+                @foreach (string tip in Tips)
+                {
+                    <li><i class="bi bi-check2"></i>@tip</li>
+                }
+            </ul>
+        </div>
+        <div class="sd-card p-4 mt-4">
+            <h2 class="h6 fw-bold mb-3">Әрі қарай не болады</h2>
+            <div class="mini-steps">
+                <div><StatusPill Status="TicketStatus.New" /><span>өтінім құрылды</span></div>
+                <div><StatusPill Status="TicketStatus.Assigned" /><span>диспетчер шебер тағайындады</span></div>
+                <div><StatusPill Status="TicketStatus.InProgress" /><span>шебер жұмыс істеп жатыр</span></div>
+                <div><StatusPill Status="TicketStatus.Done" /><span>дайын, сізге хат келеді</span></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    const long MaxPhoto = 5 * 1024 * 1024;
+
+    static readonly string[] Tips =
+    [
+        "Тақырыпта мәселені қысқа әрі түсінікті атаңыз",
+        "Кабинетті, қабатты немесе жабдық нөмірін көрсетіңіз",
+        "Мәселе қашаннан бері бар екенін жазыңыз",
+        "Фото тіркеңіз – шебер не алу керегін тезірек түсінеді"
+    ];
+
+    string title = "", description = "", photoName = "";
+    string? category, photo;
+    bool photoError;
+    int photoKey;
+    TicketErrors errors;
+
+    protected override string Title => "Жаңа өтінім";
+
+    string Invalid(TicketErrors field) => errors.HasFlag(field) ? "is-invalid" : "";
+    string Shown(TicketErrors field) => errors.HasFlag(field) ? "d-block" : "";
+    void Clear(TicketErrors field) => errors &= ~field;
+
+    void SelectCategory(string name)
+    {
+        category = name;
+        Clear(TicketErrors.Category);
+    }
+
+    void Submit()
+    {
+        var ticket = Service.Create(User, title, category, description, photo, out errors);
+        if (ticket is null)
+        {
+            Browser.ShowFirstError("create-ticket-form");
+            return;
+        }
+        if (photo is not null && ticket.Photo is null)
+            State.Notify("warning", "Фото браузер қоймасына сыймады, өтінім фотосыз сақталды.");
+        State.Notify("success", $"№{ticket.Id} өтінім құрылды. Мәртебе өзгергенде сізге email арқылы хабарлаймыз.");
+        State.Go("ticket-" + ticket.Id);
+    }
+
+    async Task LoadPhoto(InputFileChangeEventArgs e)
+    {
+        (photo, photoError) = (null, false);
+        try
+        {
+            var header = new byte[12];
+            await using (var stream = e.File.OpenReadStream(MaxPhoto))
+                await stream.ReadAtLeastAsync(header, header.Length, throwOnEndOfStream: false);
+            if (!TicketAlgorithms.IsImage(header)) throw new IOException("Файл сурет емес");
+
+            // Сурет браузер қоймасына сыюы үшін 1000 пиксельге дейін кішірейтіледі
+            var small = await e.File.RequestImageFileAsync("image/jpeg", 1000, 1000);
+            using var buffer = new MemoryStream();
+            await using (var stream = small.OpenReadStream(MaxPhoto)) await stream.CopyToAsync(buffer);
+            photo = "data:image/jpeg;base64," + Convert.ToBase64String(buffer.ToArray());
+            photoName = $"{e.File.Name} · {e.File.Size / 1024.0 / 1024.0:F2} МБ";
+        }
+        catch (Exception ex) when (ex is IOException or Microsoft.JSInterop.JSException)
+        {
+            photoError = true;
+            photoKey++;
+        }
+    }
+
+    void RemovePhoto()
+    {
+        (photo, photoError) = (null, false);
+        photoKey++;  // файл өрісі жаңадан жасалады, сондықтан сол файлды қайта таңдауға болады
+    }
+}

@@ -1,0 +1,5 @@
+<span class="status-pill @Status.CssClass()"><span class="dot"></span>@Status.Title()</span>
+
+@code {
+    [Parameter, EditorRequired] public TicketStatus Status { get; set; }
+}
