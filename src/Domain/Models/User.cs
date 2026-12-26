@@ -19,20 +19,28 @@ public abstract class User(int id, string name, string email)
     public abstract bool CanView(Ticket ticket);
 
     /// <summary>Рөлге тән әрекеттер. Әдепкіде әрекет жоқ.</summary>
-    protected virtual IEnumerable<TicketAction> Candidates(Ticket ticket) => [];
+    protected virtual IEnumerable<TicketAction> Candidates(Ticket ticket) =>
+        [];
 
-    /// <summary>Қазіргі мәртебеде рұқсат етілген әрекеттер. Ережені C++ алгоритмі тексереді.</summary>
+    /// <summary>
+    /// Қазіргі мәртебеде рұқсат етілген әрекеттер.
+    /// Ережені C++ алгоритмі тексереді.
+    /// </summary>
     public IReadOnlyList<TicketAction> GetActions(Ticket ticket) =>
         CanView(ticket)
-            ? Candidates(ticket).Where(a => TicketAlgorithms.CanChange(Role, ticket, a.Status)).ToList()
+            ? Candidates(ticket)
+                .Where(a => TicketAlgorithms.CanChange(Role, ticket, a.Status))
+                .ToList()
             : [];
 
     public string Initials =>
-        string.Concat(Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => p[0])).ToUpperInvariant();
+        string.Concat(Name.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Take(2).Select(p => p[0])).ToUpperInvariant();
 }
 
 /// <summary>Өтініш беруші: тек өз өтінімдерін көреді.</summary>
-public sealed class Requester(int id, string name, string email) : User(id, name, email)
+public sealed class Requester(int id, string name, string email)
+    : User(id, name, email)
 {
     public override UserRole Role => UserRole.Requester;
     public override string RoleName => "Өтініш беруші";
@@ -40,7 +48,8 @@ public sealed class Requester(int id, string name, string email) : User(id, name
 }
 
 /// <summary>Диспетчер: барлық өтінімді көреді және бөледі.</summary>
-public sealed class Dispatcher(int id, string name, string email) : User(id, name, email)
+public sealed class Dispatcher(int id, string name, string email)
+    : User(id, name, email)
 {
     public override UserRole Role => UserRole.Dispatcher;
     public override string RoleName => "Диспетчер";
@@ -54,8 +63,9 @@ public sealed class Dispatcher(int id, string name, string email) : User(id, nam
     ];
 }
 
-/// <summary>Орындаушы: өзіне тағайындалған өтінімдермен жұмыс істейді.</summary>
-public sealed class Worker(int id, string name, string email) : User(id, name, email)
+/// <summary>Орындаушы: өзіне тағайындалған өтінімдерді орындайды.</summary>
+public sealed class Worker(int id, string name, string email)
+    : User(id, name, email)
 {
     public override UserRole Role => UserRole.Worker;
     public override string RoleName => "Орындаушы";

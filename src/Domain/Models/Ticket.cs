@@ -16,29 +16,34 @@ public class Ticket
     public string? Photo { get; set; }
     public DateTime CreatedAt { get; set; }
 
-    [JsonInclude] public TicketStatus Status { get; internal set; } = TicketStatus.New;
+    [JsonInclude]
+    public TicketStatus Status { get; internal set; } = TicketStatus.New;
     [JsonInclude] public int? WorkerId { get; internal set; }
     [JsonInclude] internal List<HistoryEntry> Entries { get; set; } = [];
 
     [JsonIgnore] public IReadOnlyList<HistoryEntry> History => Entries;
     [JsonIgnore] public bool HasWorker => WorkerId is not null;
     [JsonIgnore] public bool IsClosed => Status.IsFinal();
-    [JsonIgnore] public DateTime? ClosedAt => IsClosed ? Entries[^1].Time : null;
+    [JsonIgnore]
+    public DateTime? ClosedAt => IsClosed ? Entries[^1].Time : null;
 
     internal void Open(User author, DateTime time)
     {
         AuthorId = author.Id;
         CreatedAt = time;
-        Entries.Add(new HistoryEntry(author.Id, null, TicketStatus.New, "Өтінім құрылды", time));
+        Entries.Add(new HistoryEntry(
+            author.Id, null, TicketStatus.New, "Өтінім құрылды", time));
     }
 
     internal void AssignTo(Worker worker, User by, DateTime time)
     {
         WorkerId = worker.Id;
-        MoveTo(TicketStatus.Assigned, by, "Орындаушы тағайындалды: " + worker.Name, time);
+        string comment = "Орындаушы тағайындалды: " + worker.Name;
+        MoveTo(TicketStatus.Assigned, by, comment, time);
     }
 
-    internal void ChangeStatus(TicketStatus status, User by, string? comment, DateTime time) =>
+    internal void ChangeStatus(
+        TicketStatus status, User by, string? comment, DateTime time) =>
         MoveTo(status, by, comment, time);
 
     void MoveTo(TicketStatus status, User by, string? comment, DateTime time)

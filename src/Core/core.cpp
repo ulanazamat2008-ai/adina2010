@@ -14,7 +14,8 @@ uint32_t next_char(const char*& p) {
     if (c < 0x80) return c;
     int extra = c >= 0xF0 ? 3 : c >= 0xE0 ? 2 : 1;
     uint32_t code = c & (0x3F >> extra);
-    while (extra-- > 0 && (*p & 0xC0) == 0x80) code = (code << 6) | (*p++ & 0x3F);
+    while (extra-- > 0 && (*p & 0xC0) == 0x80)
+        code = (code << 6) | (*p++ & 0x3F);
     return code;
 }
 
@@ -35,7 +36,8 @@ std::vector<uint32_t> normalize(const char* text) {
 }
 
 // Сызықтық іздеу: үзінді мәтіннің әр орнынан бастап салыстырылады
-bool contains(const std::vector<uint32_t>& text, const std::vector<uint32_t>& part) {
+bool contains(const std::vector<uint32_t>& text,
+              const std::vector<uint32_t>& part) {
     if (part.empty()) return true;
     for (size_t start = 0; start + part.size() <= text.size(); start++) {
         size_t i = 0;
@@ -45,7 +47,9 @@ bool contains(const std::vector<uint32_t>& text, const std::vector<uint32_t>& pa
     return false;
 }
 
-bool is_closed(int status) { return status == ST_DONE || status == ST_REJECTED; }
+bool is_closed(int status) {
+    return status == ST_DONE || status == ST_REJECTED;
+}
 
 }  // namespace
 
@@ -63,9 +67,11 @@ int sd_validate_ticket(const char* title, int category, int category_count,
     int errors = 0;
     int title_length = sd_text_length(title);
     int description_length = sd_text_length(description);
-    if (title_length < TITLE_MIN || title_length > TITLE_MAX) errors |= ERR_TITLE;
+    if (title_length < TITLE_MIN || title_length > TITLE_MAX)
+        errors |= ERR_TITLE;
     if (category < 0 || category >= category_count) errors |= ERR_CATEGORY;
-    if (description_length < DESCRIPTION_MIN || description_length > DESCRIPTION_MAX)
+    if (description_length < DESCRIPTION_MIN ||
+        description_length > DESCRIPTION_MAX)
         errors |= ERR_DESCRIPTION;
     return errors;
 }
@@ -89,10 +95,13 @@ int sd_can_change(int role, int status, int has_worker, int new_status) {
 }
 
 int sd_image_kind(const uint8_t* data, int size) {
-    if (size >= 3 && data[0] == 0xFF && data[1] == 0xD8 && data[2] == 0xFF) return IMG_JPEG;
-    if (size >= 8 && std::memcmp(data, "\x89PNG\r\n\x1A\n", 8) == 0) return IMG_PNG;
+    if (size >= 3 && data[0] == 0xFF && data[1] == 0xD8 && data[2] == 0xFF)
+        return IMG_JPEG;
+    if (size >= 8 && std::memcmp(data, "\x89PNG\r\n\x1A\n", 8) == 0)
+        return IMG_PNG;
     if (size >= 6 && std::memcmp(data, "GIF8", 4) == 0) return IMG_GIF;
-    if (size >= 12 && std::memcmp(data, "RIFF", 4) == 0 && std::memcmp(data + 8, "WEBP", 4) == 0)
+    if (size >= 12 && std::memcmp(data, "RIFF", 4) == 0 &&
+        std::memcmp(data + 8, "WEBP", 4) == 0)
         return IMG_WEBP;
     return IMG_NONE;
 }
@@ -113,16 +122,19 @@ int sd_filter(const TicketRow* rows, int count, const char* texts,
 void sd_count_statuses(const TicketRow* rows, int count, int32_t* counts) {
     for (int s = 0; s < ST_COUNT; s++) counts[s] = 0;
     for (int i = 0; i < count; i++)
-        if (rows[i].status >= 0 && rows[i].status < ST_COUNT) counts[rows[i].status]++;
+        if (rows[i].status >= 0 && rows[i].status < ST_COUNT)
+            counts[rows[i].status]++;
 }
 
 int sd_percent(int done, int rejected) {
     int closed = done + rejected;
     if (closed == 0) return -1;
-    return (done * 200 + closed) / (closed * 2);  // бүтін санға дейін дөңгелектеу
+    // Бүтін санға дейін дөңгелектеу
+    return (done * 200 + closed) / (closed * 2);
 }
 
-void sd_report(const TicketRow* rows, int count, ReportRow* report, int workers) {
+void sd_report(const TicketRow* rows, int count,
+               ReportRow* report, int workers) {
     for (int w = 0; w < workers; w++) {
         ReportRow& line = report[w];
         std::vector<TicketRow> own;
@@ -130,11 +142,14 @@ void sd_report(const TicketRow* rows, int count, ReportRow* report, int workers)
         for (int i = 0; i < count; i++) {
             if (rows[i].worker_id != line.worker_id) continue;
             own.push_back(rows[i]);
-            if (rows[i].status == ST_DONE) minutes += rows[i].closed_min - rows[i].created_min;
+            if (rows[i].status == ST_DONE)
+                minutes += rows[i].closed_min - rows[i].created_min;
         }
-        sd_count_statuses(own.data(), static_cast<int>(own.size()), line.counts);
+        int own_count = static_cast<int>(own.size());
+        sd_count_statuses(own.data(), own_count, line.counts);
         int done = line.counts[ST_DONE];
         line.percent = sd_percent(done, line.counts[ST_REJECTED]);
-        line.avg_minutes = done == 0 ? -1 : static_cast<int32_t>(minutes / done);
+        line.avg_minutes =
+            done == 0 ? -1 : static_cast<int32_t>(minutes / done);
     }
 }
