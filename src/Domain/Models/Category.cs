@@ -1,6 +1,6 @@
 namespace ServiceDesk.Domain.Models;
 
-/// <summary>Өтінім санаттары. Дерекқорда санаттың аты сақталады.</summary>
+/// <summary>Өтінім санаттары. Қоймада санаттың аты сақталады.</summary>
 public static class Category
 {
     public static readonly string[] All =
