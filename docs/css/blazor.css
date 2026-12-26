@@ -21,3 +21,14 @@
 .role-chip { gap: .45rem; }
 .role-chip > i { margin-right: .35rem; }
 @media (min-width: 1200px) { .about-grid { grid-template-columns: repeat(3, 1fr); } }
+/* Ұзын мәртебе атаулары кіші экранда да толық көрінеді */
+@media (max-width: 1400px) {
+    .stat-card { padding-left: .6rem; padding-right: .5rem; gap: .5rem; }
+    .stat-label { font-size: .64rem; letter-spacing: .01em; }
+    .stat-icon { flex-shrink: 0; transform: rotate(45deg) scale(.72); }
+    .toolbar .form-select { min-width: 190px; font-size: .88rem; }
+    .toolbar .search-box { min-width: 200px; }
+}
+@media (max-width: 576px) {
+    .step-label { font-size: .62rem; letter-spacing: 0; }
+}
